@@ -137,9 +137,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 2, borderColor: theme.borderInk,
     alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  heroKicker: { color: "rgba(11,18,32,0.8)", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
-  heroTitle: { color: theme.ink, fontSize: 34, fontWeight: "900", lineHeight: 36, letterSpacing: -1.2 },
-  heroTag: { color: "rgba(11,18,32,0.7)", fontSize: 11, fontWeight: "700", letterSpacing: 2, marginTop: 4 },
+  heroKicker: { color: "rgba(255,255,255,0.85)", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
+  heroTitle: { color: theme.onDark, fontSize: 34, fontWeight: "900", lineHeight: 36, letterSpacing: -1.2 },
+  heroTag: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontWeight: "700", letterSpacing: 2, marginTop: 4 },
 
   dots: { flexDirection: "row", gap: 14, marginTop: spacing.md, marginBottom: spacing.sm },
   dot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: "transparent", borderWidth: 2, borderColor: theme.borderInk },
