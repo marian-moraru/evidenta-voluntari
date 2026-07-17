@@ -1,0 +1,177 @@
+{
+  "app_name": "Evidența Voluntari - ISU Argeș",
+  "personality": "7 Dark-First Utility DARK fused with 4 Tactile/Playful (Rounded Corners)",
+  "personality_one_liner": "An ultra-minimalist, aerated, professional command-center with deep navy surfaces and sleek rounded shapes.",
+  "color": {
+    "surface": "#0A0F1E",
+    "onSurface": "#FFFFFF",
+    "surfaceSecondary": "#151B2B",
+    "onSurfaceSecondary": "#A1A9BB",
+    "surfaceTertiary": "#1E2536",
+    "onSurfaceTertiary": "#E2E8F0",
+    "surfaceInverse": "#FFFFFF",
+    "onSurfaceInverse": "#0A0F1E",
+    "brand": "#2563EB",
+    "brandPrimary": "#3B82F6",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#1E3A8A",
+    "onBrandSecondary": "#93C5FD",
+    "brandTertiary": "#111A2E",
+    "onBrandTertiary": "#60A5FA",
+    "success": "#10B981",
+    "onSuccess": "#FFFFFF",
+    "warning": "#F59E0B",
+    "onWarning": "#FFFFFF",
+    "error": "#EF4444",
+    "onError": "#FFFFFF",
+    "info": "#3B82F6",
+    "onInfo": "#FFFFFF",
+    "border": "#1E2536",
+    "borderStrong": "#334155",
+    "divider": "#151B2B"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Manrope",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous aerated spacing for professional clarity. Use consistent padding (md/lg) to maintain the minimalist vibe without feeling cramped.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 8,
+    "md": 16,
+    "lg": 24,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "custom_topbar_fixed",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Use heavy blur (expo-blur) over #0A0F1E with 75% opacity for the fixed Topbar navigation to ensure background content scrolling underneath is fully abstracted.",
+      "Apply glassmorphism to modal scrims and sticky headers."
+    ],
+    "dont's": [
+      "Never blur body text or form inputs.",
+      "Avoid applying glassmorphism on standard list cards (use solid surfaceSecondary instead)."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler",
+    "charts": "react-native-gifted-charts"
+  },
+  "screens": [
+    {
+      "name": "PIN Login",
+      "purpose": "Secure authentication using a 4-digit PIN code numeric keypad.",
+      "states": {
+        "loading": "Subtle pulsing on the 4 dots.",
+        "empty": "N/A",
+        "error": "Dots shake horizontally (haptic error), text turns EF4444 (Crimson)."
+      },
+      "layout": "Centered layout. Top: Shield logo + 'Evidența Voluntari'. Middle: 4 animated dots indicating PIN entry progress. Bottom: 3x4 numeric keypad with oversized touch targets (rounded-full) + backspace button. Background uses a subtle dark gradient."
+    },
+    {
+      "name": "Admin Dashboard",
+      "purpose": "High-level overview of volunteer activity, shifts, and statistics.",
+      "states": {
+        "loading": "1-second skeleton loading animation covering cards and charts.",
+        "empty": "N/A",
+        "error": "Error card with a retry button centered in the dashboard view."
+      },
+      "layout": "Fixed glass Topbar at z-50. Scrollable content below. Top section: Statistics cards rendered with `bg-gradient-to-br from-brand/10 to-error/10`. Middle section: Bar chart showing monthly/weekly activities. Bottom section: List of recent activities."
+    },
+    {
+      "name": "Voluntari (Volunteer CRUD)",
+      "purpose": "Manage volunteer records (Create, Read, Update, Delete).",
+      "states": {
+        "loading": "List skeleton placeholders.",
+        "empty": "Empty state illustration (shield icon) + 'Nu există voluntari adăugați' + 'Adaugă Voluntar' primary CTA.",
+        "error": "Failed to fetch volunteers message + Retry."
+      },
+      "layout": "Fixed Topbar. Prominent 'Adaugă Voluntar' sticky CTA at bottom. Scrollable list of volunteer cards. Each card displays name, qualifications, and an edit/delete icon button. Use a bottom sheet for the add/edit form."
+    },
+    {
+      "name": "Activități & Calendar",
+      "purpose": "View and manage activities and shifts on a calendar.",
+      "states": {
+        "loading": "Calendar skeleton.",
+        "empty": "No activities scheduled for this date.",
+        "error": "Failed to load calendar data."
+      },
+      "layout": "Fixed Topbar. Top: Horizontal week/month calendar view. Bottom: List of shifts available on the selected date. Conditional styling for shifts (brand vs destructive based on priority/status)."
+    },
+    {
+      "name": "Aprobare Ture",
+      "purpose": "Workflow for admins to approve or reject shift enrollments.",
+      "states": {
+        "loading": "List skeleton.",
+        "empty": "Checkmark icon + 'Nu există ture în așteptare'.",
+        "error": "Failed to load pending shifts."
+      },
+      "layout": "Fixed Topbar. Scrollable list of pending requests. Each card shows volunteer name, shift details, and two large pill-shaped buttons: Accept (brandPrimary) and Reject (error/crimson)."
+    },
+    {
+      "name": "Volunteer Portalul Meu",
+      "purpose": "Personalized dashboard for a volunteer showing their own stats and history.",
+      "states": {
+        "loading": "Skeleton stats.",
+        "empty": "No past shifts recorded.",
+        "error": "Failed to load profile."
+      },
+      "layout": "Fixed Topbar. Top section: Volunteer profile card with rank/qualifications. Middle section: Personal stats (total hours, shifts). Bottom section: History of past and upcoming enrolled shifts."
+    }
+  ],
+  "images": {
+    "login_hero": {
+      "url": "https://images.unsplash.com/photo-1567095761054-7a02e69e5c43?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODh8MHwxfHNlYXJjaHwyfHxkYXJrJTIwYmx1ZSUyMGFuZCUyMHJlZCUyMGFic3RyYWN0JTIwbGlnaHR8ZW58MHx8fHwxNzg0MjkwNTQwfDA&ixlib=rb-4.1.0&q=85",
+      "alt": "red and blue abstract light"
+    },
+    "default_shield_logo": {
+      "url": "https://images.unsplash.com/photo-1645265879223-e620a250bdfa?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDN8MHwxfHNlYXJjaHwxfHxzaGllbGQlMjBkYXJrJTIwbWluaW1hbHxlbnwwfHx8fDE3ODQyOTA1NDB8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "shield dark minimal"
+    }
+  },
+  "haptics": {
+    "pin_keypress": "light",
+    "pin_error": "error",
+    "pin_success": "success",
+    "tab_switch": "selection",
+    "button_press": "light",
+    "shift_approve": "success",
+    "shift_reject": "warning"
+  },
+  "instructions_to_main_agent": [
+    "Strictly enforce the DARK THEME using surface `#0A0F1E` (deep navy) and accented by blue `#3B82F6` and destructive crimson `#EF4444`.",
+    "Implement the Topbar navigation as a sticky, glassmorphism header (z-50). It should contain the logo on the left, horizontal scrollable pill-shaped navigation links (Dashboard, Voluntari, etc.) below the logo or inline if space permits, and a Deconectare (Logout) icon button on the right with a red hover/active state.",
+    "Ensure all cards and containers utilize rounded corners heavily (rounded-xl, rounded-2xl, and rounded-full for buttons) as specified in the brief.",
+    "For the PIN Login screen, build a custom 3x4 numeric keypad with oversized circular hit areas. Above the keypad, display 4 animated dot indicators.",
+    "Use `react-native-gifted-charts` for native mobile charts instead of Recharts (since Recharts is DOM/Web-based and won't work natively unless inside a WebView).",
+    "Apply gradient backgrounds (`bg-gradient-to-br from-brand/10 to-error/10`) to the Statistics Cards on the Admin Dashboard for a sleek, modern touch.",
+    "For empty states, ensure they occupy flex: 1 and are centered on the screen with a single readable message and an optional action."
+  ]
+}
