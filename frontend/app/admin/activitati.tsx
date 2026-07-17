@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, Pressable, TextInput, Modal, Activi
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "../../src/api/client";
 import { theme, radius, spacing } from "../../src/theme";
+import CheckinModal from "../../src/components/CheckinModal";
 
 const STATUSES = ["Planificată", "În desfășurare", "Finalizată", "Anulată"];
 
