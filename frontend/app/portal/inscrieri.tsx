@@ -21,15 +21,13 @@ export default function Inscrieri() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  useEffect(() => {
-    (async () => setUser(await loadSession()))();
-  }, []);
+  useEffect(() => { (async () => setUser(await loadSession()))(); }, []);
 
   const tipOptions = useMemo(() => {
     if (!user) return [];
-    const opts = [TIP_ALL];
-    if (user.curs_stingere) opts.push(TIP_STINGERE);
-    if (user.modul_1 || user.modul_14_saptamani) opts.push(TIP_MEMBRU3);
+    const opts: { key: string; icon: any; desc: string }[] = [{ key: TIP_ALL, icon: "medkit-outline", desc: "Disponibil pentru toți" }];
+    if (user.curs_stingere) opts.push({ key: TIP_STINGERE, icon: "flame-outline", desc: "Necesită curs stingere" });
+    if (user.modul_1 || user.modul_14_saptamani) opts.push({ key: TIP_MEMBRU3, icon: "people-outline", desc: "Al treilea membru echipaj" });
     return opts;
   }, [user]);
 
@@ -40,14 +38,11 @@ export default function Inscrieri() {
     if (!tip || !durata || !selectedDate) { setMsg({ text: "Completează toate câmpurile", ok: false }); return; }
     setSubmitting(true);
     try {
-      await api.createShift({
-        volunteer_id: user.id, tip_tura: tip, durata_tura: durata, data_tura: selectedDate,
-      });
-      setMsg({ text: "Tura a fost trimisă spre aprobare!", ok: true });
+      await api.createShift({ volunteer_id: user.id, tip_tura: tip, durata_tura: durata, data_tura: selectedDate });
+      setMsg({ text: "Tură trimisă spre aprobare!", ok: true });
       setTip(""); setDurata("");
-    } catch (e: any) {
-      setMsg({ text: e.message, ok: false });
-    } finally { setSubmitting(false); }
+    } catch (e: any) { setMsg({ text: e.message, ok: false }); }
+    finally { setSubmitting(false); }
   };
 
   const calendarInfo = useMemo(() => {
@@ -59,18 +54,26 @@ export default function Inscrieri() {
     return { year, month, daysInMonth, startDay, monthName: now.toLocaleDateString("ro-RO", { month: "long", year: "numeric" }) };
   }, [monthOffset]);
 
-  if (!user) return <ActivityIndicator color={theme.brand} style={{ flex: 1 }} />;
+  if (!user) return <View style={{ flex: 1, backgroundColor: theme.bg, justifyContent: "center" }}><ActivityIndicator color={theme.brand} /></View>;
 
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={styles.container} testID="inscrieri-screen">
-      <Text style={styles.h1}>Înscrieri Ture</Text>
+    <ScrollView style={styles.wrap} contentContainerStyle={styles.container} testID="inscrieri-screen" showsVerticalScrollIndicator={false}>
+      <View>
+        <Text style={styles.h1}>Înscriere tură</Text>
+        <Text style={styles.h1Sub}>Selectează data, tipul și durata</Text>
+      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.h2}>Selectează Data</Text>
+      {/* Step 1: Date */}
+      <View style={styles.block}>
+        <View style={styles.stepHead}>
+          <View style={styles.stepNum}><Text style={styles.stepNumText}>1</Text></View>
+          <Text style={styles.stepTitle}>Data</Text>
+          <Text style={styles.stepValue}>{selectedDate}</Text>
+        </View>
         <View style={styles.calHead}>
-          <Pressable onPress={() => setMonthOffset(monthOffset - 1)} style={styles.calNav}><Ionicons name="chevron-back" size={16} color={theme.text} /></Pressable>
+          <Pressable onPress={() => setMonthOffset(monthOffset - 1)} style={styles.calNav}><Ionicons name="chevron-back" size={14} color={theme.ink} /></Pressable>
           <Text style={styles.calTitle}>{calendarInfo.monthName}</Text>
-          <Pressable onPress={() => setMonthOffset(monthOffset + 1)} style={styles.calNav}><Ionicons name="chevron-forward" size={16} color={theme.text} /></Pressable>
+          <Pressable onPress={() => setMonthOffset(monthOffset + 1)} style={styles.calNav}><Ionicons name="chevron-forward" size={14} color={theme.ink} /></Pressable>
         </View>
         <View style={styles.calWeek}>
           {["L", "Ma", "Mi", "J", "V", "S", "D"].map((d, i) => <Text key={i} style={styles.calWeekText}>{d}</Text>)}
@@ -84,58 +87,66 @@ export default function Inscrieri() {
             return (
               <Pressable key={d} onPress={() => setSelectedDate(iso)} style={styles.calCell} testID={`date-${iso}`}>
                 <View style={[styles.calDayBox, active && styles.calDayActive]}>
-                  <Text style={[styles.calCellText, active && { color: "#fff" }]}>{d}</Text>
+                  <Text style={[styles.calCellText, active && { color: theme.onDark, fontWeight: "900" }]}>{d}</Text>
                 </View>
               </Pressable>
             );
           })}
         </View>
-        <Text style={styles.selectedDate}>Data aleasă: {selectedDate}</Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.h2}>Tip Tură</Text>
+      {/* Step 2: Tip */}
+      <View style={styles.block}>
+        <View style={styles.stepHead}>
+          <View style={styles.stepNum}><Text style={styles.stepNumText}>2</Text></View>
+          <Text style={styles.stepTitle}>Tip tură</Text>
+        </View>
         <View style={{ gap: 8 }}>
           {tipOptions.map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => { setTip(t); setDurata(""); }}
-              style={[styles.optRow, tip === t && styles.optRowActive]}
-              testID={`tip-${t}`}
-            >
-              <View style={[styles.radio, tip === t && styles.radioOn]}>
-                {tip === t && <View style={styles.radioDot} />}
+            <Pressable key={t.key} onPress={() => { setTip(t.key); setDurata(""); }} style={[styles.tipRow, tip === t.key && styles.tipRowActive]} testID={`tip-${t.key}`}>
+              <View style={[styles.tipIcon, tip === t.key && { backgroundColor: theme.onDark }]}>
+                <Ionicons name={t.icon} size={16} color={tip === t.key ? theme.ink : theme.ink} />
               </View>
-              <Text style={[styles.optText, tip === t && { color: "#fff" }]}>{t}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.tipTitle, tip === t.key && { color: theme.onDark }]}>{t.key}</Text>
+                <Text style={[styles.tipDesc, tip === t.key && { color: theme.onDark, opacity: 0.8 }]}>{t.desc}</Text>
+              </View>
+              <View style={[styles.radio, tip === t.key && styles.radioOn]}>
+                {tip === t.key && <View style={styles.radioDot} />}
+              </View>
             </Pressable>
           ))}
         </View>
       </View>
 
+      {/* Step 3: Durata */}
       {tip !== "" && (
-        <View style={styles.card}>
-          <Text style={styles.h2}>Durata Tură</Text>
+        <View style={styles.block}>
+          <View style={styles.stepHead}>
+            <View style={styles.stepNum}><Text style={styles.stepNumText}>3</Text></View>
+            <Text style={styles.stepTitle}>Durata</Text>
+          </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {durateOptions.map((d) => (
-              <Pressable
-                key={d}
-                onPress={() => setDurata(d)}
-                style={[styles.chipLg, durata === d && styles.chipLgActive]}
-                testID={`durata-${d}`}
-              >
-                <Text style={[styles.chipLgText, durata === d && { color: "#fff" }]}>{d}</Text>
+              <Pressable key={d} onPress={() => setDurata(d)} style={[styles.duratChip, durata === d && styles.duratChipActive]} testID={`durata-${d}`}>
+                <Text style={[styles.duratChipText, durata === d && { color: theme.onDark }]}>{d}</Text>
               </Pressable>
             ))}
           </View>
         </View>
       )}
 
-      {msg && <Text style={[styles.msg, { color: msg.ok ? theme.success : theme.danger }]}>{msg.text}</Text>}
+      {msg && (
+        <View style={[styles.msgBox, { backgroundColor: msg.ok ? "#D1FAE5" : "#FEE2E2", borderColor: msg.ok ? theme.success : theme.brand }]}>
+          <Ionicons name={msg.ok ? "checkmark-circle" : "alert-circle"} size={16} color={msg.ok ? theme.success : theme.brand} />
+          <Text style={[styles.msgText, { color: msg.ok ? theme.success : theme.brand }]}>{msg.text}</Text>
+        </View>
+      )}
 
       <Pressable onPress={submit} disabled={submitting} style={styles.submitBtn} testID="submit-shift-btn">
-        {submitting ? <ActivityIndicator color="#fff" /> : (
+        {submitting ? <ActivityIndicator color={theme.onDark} /> : (
           <>
-            <Ionicons name="send" size={16} color="#fff" />
+            <Ionicons name="send" size={16} color={theme.onDark} />
             <Text style={styles.submitText}>Trimite spre aprobare</Text>
           </>
         )}
@@ -146,31 +157,43 @@ export default function Inscrieri() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  container: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  h1: { color: theme.text, fontSize: 22, fontWeight: "700" },
-  h2: { color: theme.text, fontSize: 14, fontWeight: "700", marginBottom: spacing.sm },
-  card: { backgroundColor: theme.surface, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border },
-  calHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
-  calNav: { width: 30, height: 30, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
-  calTitle: { color: theme.text, fontWeight: "700", textTransform: "capitalize" },
-  calWeek: { flexDirection: "row", justifyContent: "space-around", marginBottom: 4 },
-  calWeekText: { color: theme.textDim, fontSize: 11, width: `${100/7}%`, textAlign: "center" },
+  container: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  h1: { color: theme.ink, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 },
+  h1Sub: { color: theme.inkDim, fontSize: 11, fontWeight: "600", marginTop: 2 },
+
+  block: { backgroundColor: theme.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: 2, borderColor: theme.borderInk },
+  stepHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: spacing.sm },
+  stepNum: { width: 24, height: 24, borderRadius: radius.pill, backgroundColor: theme.ink, alignItems: "center", justifyContent: "center" },
+  stepNumText: { color: theme.onDark, fontSize: 11, fontWeight: "900" },
+  stepTitle: { color: theme.ink, fontSize: 14, fontWeight: "800", flex: 1 },
+  stepValue: { color: theme.brand, fontSize: 11, fontWeight: "800" },
+
+  calHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
+  calNav: { width: 30, height: 30, borderRadius: radius.sm, backgroundColor: theme.bgAlt, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.borderInk },
+  calTitle: { color: theme.ink, fontWeight: "800", textTransform: "capitalize", fontSize: 13 },
+  calWeek: { flexDirection: "row" },
+  calWeekText: { color: theme.inkDim, fontSize: 10, width: `${100/7}%`, textAlign: "center", fontWeight: "700" },
   calGrid: { flexDirection: "row", flexWrap: "wrap" },
-  calCell: { width: `${100/7}%`, aspectRatio: 1, alignItems: "center", justifyContent: "center", padding: 2 },
-  calDayBox: { width: "80%", height: "80%", borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  calDayActive: { backgroundColor: theme.brand },
-  calCellText: { color: theme.text, fontSize: 12 },
-  selectedDate: { color: theme.brand, fontSize: 12, marginTop: 8, fontWeight: "600" },
-  optRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: spacing.md, borderRadius: radius.md, backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.border },
-  optRowActive: { backgroundColor: theme.brand, borderColor: theme.brand },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: theme.borderStrong, alignItems: "center", justifyContent: "center" },
-  radioOn: { borderColor: "#fff" },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#fff" },
-  optText: { color: theme.text, fontSize: 13, flex: 1 },
-  chipLg: { paddingHorizontal: 16, height: 40, borderRadius: radius.pill, backgroundColor: theme.surface2, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
-  chipLgActive: { backgroundColor: theme.brand, borderColor: theme.brand },
-  chipLgText: { color: theme.text, fontSize: 12, fontWeight: "600" },
-  msg: { fontSize: 13, textAlign: "center", fontWeight: "600" },
-  submitBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.brand, height: 50, borderRadius: radius.pill, marginTop: spacing.sm },
-  submitText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  calCell: { width: `${100/7}%`, aspectRatio: 1, padding: 2 },
+  calDayBox: { flex: 1, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  calDayActive: { backgroundColor: theme.ink },
+  calCellText: { color: theme.ink, fontSize: 12, fontWeight: "600" },
+
+  tipRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: spacing.md, borderRadius: radius.sm, backgroundColor: theme.bg, borderWidth: 1.5, borderColor: theme.borderInk },
+  tipRowActive: { backgroundColor: theme.ink, borderColor: theme.ink },
+  tipIcon: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: theme.bgAlt, alignItems: "center", justifyContent: "center" },
+  tipTitle: { color: theme.ink, fontSize: 12, fontWeight: "800" },
+  tipDesc: { color: theme.inkDim, fontSize: 10, marginTop: 2, fontWeight: "600" },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface },
+  radioOn: { borderColor: theme.onDark, backgroundColor: theme.ink },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.onDark },
+
+  duratChip: { paddingHorizontal: 16, height: 40, borderRadius: radius.pill, backgroundColor: theme.bg, borderWidth: 1.5, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center" },
+  duratChipActive: { backgroundColor: theme.ink, borderColor: theme.ink },
+  duratChipText: { color: theme.ink, fontSize: 12, fontWeight: "700" },
+
+  msgBox: { flexDirection: "row", alignItems: "center", gap: 8, padding: spacing.md, borderRadius: radius.sm, borderWidth: 1.5 },
+  msgText: { fontSize: 12, fontWeight: "700", flex: 1 },
+  submitBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: theme.ink, height: 52, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.borderInk },
+  submitText: { color: theme.onDark, fontWeight: "800", fontSize: 14 },
 });

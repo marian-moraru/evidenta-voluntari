@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet, Pressable, TextInput,
-  Modal, ActivityIndicator, Switch, Alert,
+  Modal, ActivityIndicator, Switch,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { api, SUBUNITATI, LUNI, ANI } from "../../src/api/client";
@@ -40,17 +40,12 @@ export default function Voluntari() {
 
   const load = async () => {
     setLoading(true);
-    try {
-      const data = await api.listVolunteers();
-      setItems(data);
-    } finally { setLoading(false); }
+    try { setItems(await api.listVolunteers()); }
+    finally { setLoading(false); }
   };
-
   useEffect(() => { load(); }, []);
 
-  const openAdd = () => {
-    setEditingId(null); setForm(emptyForm); setInitialForm(emptyForm); setErr(""); setModalOpen(true);
-  };
+  const openAdd = () => { setEditingId(null); setForm(emptyForm); setInitialForm(emptyForm); setErr(""); setModalOpen(true); };
   const openEdit = (v: any) => {
     const f: VolunteerForm = {
       nume: v.nume, prenume: v.prenume, telefon: v.telefon,
@@ -62,33 +57,27 @@ export default function Voluntari() {
     };
     setEditingId(v.id); setForm(f); setInitialForm(f); setErr(""); setModalOpen(true);
   };
-
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
 
   const save = async () => {
     setErr("");
     if (!form.nume || !form.prenume) { setErr("Nume și prenume obligatorii"); return; }
-    if (!/^07\d{8}$/.test(form.telefon)) { setErr("Telefonul trebuie să înceapă cu 07 și să aibă 10 cifre"); return; }
+    if (!/^07\d{8}$/.test(form.telefon)) { setErr("Telefon: 10 cifre, începe cu 07"); return; }
     setSaving(true);
     try {
       if (editingId) await api.updateVolunteer(editingId, form);
       else await api.createVolunteer(form);
-      setModalOpen(false);
-      await load();
+      setModalOpen(false); await load();
     } catch (e: any) { setErr(e.message); }
     finally { setSaving(false); }
   };
 
-  const del = async (id: string) => {
-    await api.deleteVolunteer(id); await load();
-  };
-
+  const del = async (id: string) => { await api.deleteVolunteer(id); await load(); };
   const bulkDel = async () => {
     if (selected.size === 0) return;
     await api.bulkDeleteVolunteers(Array.from(selected));
     setSelected(new Set()); await load();
   };
-
   const togglePin = (id: string) => {
     const n = new Set(showPinFor);
     n.has(id) ? n.delete(id) : n.add(id);
@@ -103,55 +92,54 @@ export default function Voluntari() {
   });
 
   const addCourse = () => {
-    if (newCourse.trim()) {
-      setForm({ ...form, alte_cursuri: [...form.alte_cursuri, newCourse.trim()] });
-      setNewCourse("");
-    }
+    if (newCourse.trim()) { setForm({ ...form, alte_cursuri: [...form.alte_cursuri, newCourse.trim()] }); setNewCourse(""); }
   };
-  const removeCourse = (i: number) => {
-    setForm({ ...form, alte_cursuri: form.alte_cursuri.filter((_, idx) => idx !== i) });
-  };
+  const removeCourse = (i: number) => { setForm({ ...form, alte_cursuri: form.alte_cursuri.filter((_, idx) => idx !== i) }); };
+
+  const statusColor = (s: string) => s === "activ" ? theme.success : s === "suspendat" ? theme.warning : theme.inkDim;
 
   return (
     <View style={styles.wrap} testID="voluntari-screen">
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.headerRow}>
-          <Text style={styles.h1}>Voluntari</Text>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={styles.head}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.h1}>Voluntari</Text>
+            <Text style={styles.h1Sub}>{items.length} total · {items.filter(v => v.status === "activ").length} activi</Text>
+          </View>
           <Pressable onPress={openAdd} style={styles.addBtn} testID="add-volunteer-btn">
-            <Ionicons name="add" size={20} color="#fff" />
+            <Ionicons name="add" size={18} color={theme.onDark} />
             <Text style={styles.addBtnText}>Adaugă</Text>
           </Pressable>
         </View>
 
         <View style={styles.searchWrap}>
-          <Ionicons name="search" size={16} color={theme.textDim} />
+          <Ionicons name="search" size={15} color={theme.inkDim} />
           <TextInput
             value={search} onChangeText={setSearch}
-            placeholder="Caută după nume, prenume, subunitate..."
-            placeholderTextColor={theme.textDim}
+            placeholder="Caută nume, prenume, subunitate..."
+            placeholderTextColor={theme.inkLight}
             style={styles.searchInput}
             testID="search-input"
           />
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {["", "activ", "inactiv", "suspendat"].map((s) => (
-            <Pressable
-              key={s || "all"}
-              onPress={() => setFilterStatus(s)}
-              style={[styles.chip, filterStatus === s && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, filterStatus === s && styles.chipTextActive]}>
-                {s ? s : "Toți"}
-              </Text>
+          {[
+            { k: "", label: "Toți" },
+            { k: "activ", label: "Activi" },
+            { k: "inactiv", label: "Inactivi" },
+            { k: "suspendat", label: "Suspendați" },
+          ].map((s) => (
+            <Pressable key={s.k || "all"} onPress={() => setFilterStatus(s.k)} style={[styles.chip, filterStatus === s.k && styles.chipActive]}>
+              <Text style={[styles.chipText, filterStatus === s.k && styles.chipTextActive]}>{s.label}</Text>
             </Pressable>
           ))}
         </ScrollView>
 
         {selected.size > 0 && (
           <Pressable onPress={bulkDel} style={styles.bulkDel} testID="bulk-delete-btn">
-            <Ionicons name="trash" size={16} color="#fff" />
-            <Text style={styles.bulkDelText}>Șterge selectați ({selected.size})</Text>
+            <Ionicons name="trash" size={15} color={theme.onDark} />
+            <Text style={styles.bulkDelText}>Șterge {selected.size} selectați</Text>
           </Pressable>
         )}
 
@@ -159,48 +147,44 @@ export default function Voluntari() {
           <ActivityIndicator color={theme.brand} style={{ marginTop: 40 }} />
         ) : filtered.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ionicons name="shield-outline" size={40} color={theme.textDim} />
-            <Text style={styles.emptyText}>Nu există voluntari</Text>
+            <Ionicons name="shield-outline" size={36} color={theme.inkLight} />
+            <Text style={styles.emptyText}>Niciun voluntar</Text>
           </View>
         ) : (
           filtered.map((v) => {
             const sel = selected.has(v.id);
             const showPin = showPinFor.has(v.id);
+            const initials = `${(v.prenume?.[0] || "").toUpperCase()}${(v.nume?.[0] || "").toUpperCase()}`;
             return (
               <View key={v.id} style={styles.card} testID={`volunteer-${v.id}`}>
-                <Pressable
-                  onPress={() => {
-                    const n = new Set(selected);
-                    n.has(v.id) ? n.delete(v.id) : n.add(v.id);
-                    setSelected(n);
-                  }}
-                  style={[styles.checkbox, sel && styles.checkboxOn]}
-                >
-                  {sel && <Ionicons name="checkmark" size={14} color="#fff" />}
+                <Pressable onPress={() => { const n = new Set(selected); n.has(v.id) ? n.delete(v.id) : n.add(v.id); setSelected(n); }} style={[styles.checkbox, sel && styles.checkboxOn]}>
+                  {sel && <Ionicons name="checkmark" size={13} color={theme.onDark} />}
                 </Pressable>
+                <View style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.nameRow}>
                     <Text style={styles.name}>{v.prenume} {v.nume}</Text>
-                    <View style={[styles.badge, v.rol === "admin" && { backgroundColor: theme.danger + "22" }]}>
-                      <Text style={[styles.badgeText, v.rol === "admin" && { color: theme.danger }]}>{v.rol}</Text>
-                    </View>
+                    {v.rol === "admin" && <View style={styles.adminBadge}><Text style={styles.adminBadgeText}>ADMIN</Text></View>}
                   </View>
-                  <Text style={styles.sub}>{v.telefon} · {v.subunitate}</Text>
-                  <View style={styles.pinRow}>
-                    <Text style={styles.pinLabel}>PIN:</Text>
-                    <Text style={styles.pinVal}>{showPin ? v.pin : "••••"}</Text>
-                    <Pressable onPress={() => togglePin(v.id)} testID={`toggle-pin-${v.id}`}>
-                      <Ionicons name={showPin ? "eye-off-outline" : "eye-outline"} size={16} color={theme.textDim} />
+                  <Text style={styles.sub}>{v.telefon}</Text>
+                  <View style={styles.metaRow}>
+                    <View style={[styles.statusDot, { backgroundColor: statusColor(v.status) }]} />
+                    <Text style={styles.metaText}>{v.status}</Text>
+                    <Text style={styles.metaDivider}>·</Text>
+                    <Text style={styles.metaText}>{v.ore_cumulate}h</Text>
+                    <Text style={styles.metaDivider}>·</Text>
+                    <Text style={styles.metaTextPin}>PIN {showPin ? v.pin : "••••"}</Text>
+                    <Pressable onPress={() => togglePin(v.id)} testID={`toggle-pin-${v.id}`} hitSlop={8}>
+                      <Ionicons name={showPin ? "eye-off-outline" : "eye-outline"} size={13} color={theme.inkDim} />
                     </Pressable>
-                    <Text style={styles.oreTag}>{v.ore_cumulate}h</Text>
                   </View>
                 </View>
                 <View style={styles.actions}>
                   <Pressable onPress={() => openEdit(v)} style={styles.iconBtn} testID={`edit-${v.id}`}>
-                    <Ionicons name="create-outline" size={18} color={theme.brand} />
+                    <Ionicons name="create-outline" size={16} color={theme.ink} />
                   </Pressable>
-                  <Pressable onPress={() => del(v.id)} style={styles.iconBtn} testID={`delete-${v.id}`}>
-                    <Ionicons name="trash-outline" size={18} color={theme.danger} />
+                  <Pressable onPress={() => del(v.id)} style={[styles.iconBtn, { backgroundColor: theme.brand }]} testID={`delete-${v.id}`}>
+                    <Ionicons name="trash-outline" size={16} color={theme.onDark} />
                   </Pressable>
                 </View>
               </View>
@@ -212,79 +196,56 @@ export default function Voluntari() {
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
         <View style={styles.modalBg}>
           <View style={styles.modalCard}>
+            <View style={styles.modalHandle} />
             <View style={styles.modalHead}>
-              <Text style={styles.modalTitle}>{editingId ? "Editează Voluntar" : "Adaugă Voluntar"}</Text>
-              <Pressable onPress={() => setModalOpen(false)}>
-                <Ionicons name="close" size={22} color={theme.textDim} />
+              <Text style={styles.modalTitle}>{editingId ? "Editează voluntar" : "Voluntar nou"}</Text>
+              <Pressable onPress={() => setModalOpen(false)} style={styles.iconBtnSm}>
+                <Ionicons name="close" size={18} color={theme.ink} />
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
               <Field label="Nume">
-                <TextInput style={styles.input} value={form.nume} onChangeText={(t) => setForm({ ...form, nume: t })} placeholderTextColor={theme.textDim} testID="input-nume" />
+                <TextInput style={styles.input} value={form.nume} onChangeText={(t) => setForm({ ...form, nume: t })} placeholderTextColor={theme.inkLight} testID="input-nume" />
               </Field>
               <Field label="Prenume">
-                <TextInput style={styles.input} value={form.prenume} onChangeText={(t) => setForm({ ...form, prenume: t })} placeholderTextColor={theme.textDim} testID="input-prenume" />
+                <TextInput style={styles.input} value={form.prenume} onChangeText={(t) => setForm({ ...form, prenume: t })} placeholderTextColor={theme.inkLight} testID="input-prenume" />
               </Field>
               <Field label="Telefon (07XXXXXXXX)">
-                <TextInput style={styles.input} value={form.telefon} keyboardType="phone-pad" maxLength={10} onChangeText={(t) => setForm({ ...form, telefon: t })} placeholderTextColor={theme.textDim} testID="input-telefon" />
+                <TextInput style={styles.input} value={form.telefon} keyboardType="phone-pad" maxLength={10} onChangeText={(t) => setForm({ ...form, telefon: t })} placeholderTextColor={theme.inkLight} testID="input-telefon" />
               </Field>
-              <View style={{ flexDirection: "row", gap: spacing.md }}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Seria - Luna">
-                    <PickerBtn value={form.seria_luna} options={LUNI} onChange={(v) => setForm({ ...form, seria_luna: v })} />
-                  </Field>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field label="Seria - An">
-                    <PickerBtn value={form.seria_an} options={ANI} onChange={(v) => setForm({ ...form, seria_an: v })} />
-                  </Field>
-                </View>
+              <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                <View style={{ flex: 1 }}><Field label="Seria - Luna"><PickerBtn value={form.seria_luna} options={LUNI} onChange={(v) => setForm({ ...form, seria_luna: v })} /></Field></View>
+                <View style={{ flex: 1 }}><Field label="Seria - An"><PickerBtn value={form.seria_an} options={ANI} onChange={(v) => setForm({ ...form, seria_an: v })} /></Field></View>
               </View>
-              <Field label="Subunitate">
-                <PickerBtn value={form.subunitate} options={SUBUNITATI} onChange={(v) => setForm({ ...form, subunitate: v })} />
-              </Field>
-              <View style={{ flexDirection: "row", gap: spacing.md }}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Status">
-                    <PickerBtn value={form.status} options={["activ", "inactiv", "suspendat"]} onChange={(v) => setForm({ ...form, status: v })} />
-                  </Field>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field label="Rol">
-                    <PickerBtn value={form.rol} options={["voluntar", "admin"]} onChange={(v) => setForm({ ...form, rol: v })} />
-                  </Field>
-                </View>
+              <Field label="Subunitate"><PickerBtn value={form.subunitate} options={SUBUNITATI} onChange={(v) => setForm({ ...form, subunitate: v })} /></Field>
+              <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                <View style={{ flex: 1 }}><Field label="Status"><PickerBtn value={form.status} options={["activ", "inactiv", "suspendat"]} onChange={(v) => setForm({ ...form, status: v })} /></Field></View>
+                <View style={{ flex: 1 }}><Field label="Rol"><PickerBtn value={form.rol} options={["voluntar", "admin"]} onChange={(v) => setForm({ ...form, rol: v })} /></Field></View>
               </View>
 
               <Text style={styles.sectionTitle}>Calificări</Text>
               {[
                 { k: "modul_1", label: "Modul I" },
                 { k: "modul_2", label: "Modul II" },
-                { k: "modul_14_saptamani", label: "Modul (14 săptămâni)" },
+                { k: "modul_14_saptamani", label: "Modul 14 săptămâni" },
                 { k: "curs_stingere", label: "Curs Stingere" },
               ].map((c) => (
                 <View key={c.k} style={styles.switchRow}>
                   <Text style={styles.switchLabel}>{c.label}</Text>
-                  <Switch
-                    value={(form as any)[c.k]}
-                    onValueChange={(v) => setForm({ ...form, [c.k]: v } as any)}
-                    trackColor={{ true: theme.brand, false: theme.surface2 }}
-                    thumbColor="#fff"
-                    testID={`switch-${c.k}`}
-                  />
+                  <Switch value={(form as any)[c.k]} onValueChange={(v) => setForm({ ...form, [c.k]: v } as any)} trackColor={{ true: theme.ink, false: theme.borderMuted }} thumbColor={theme.surface} testID={`switch-${c.k}`} />
                 </View>
               ))}
 
-              <Text style={styles.sectionTitle}>Alte Cursuri</Text>
+              <Text style={styles.sectionTitle}>Alte cursuri</Text>
               <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                <TextInput style={[styles.input, { flex: 1 }]} value={newCourse} onChangeText={setNewCourse} placeholder="Nume curs..." placeholderTextColor={theme.textDim} />
-                <Pressable onPress={addCourse} style={styles.addSmallBtn}><Ionicons name="add" size={18} color="#fff" /></Pressable>
+                <TextInput style={[styles.input, { flex: 1 }]} value={newCourse} onChangeText={setNewCourse} placeholder="Nume curs..." placeholderTextColor={theme.inkLight} />
+                <Pressable onPress={addCourse} style={styles.addSmallBtn}><Ionicons name="add" size={18} color={theme.onDark} /></Pressable>
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {form.alte_cursuri.map((c, i) => (
                   <Pressable key={i} onPress={() => removeCourse(i)} style={styles.courseTag}>
                     <Text style={styles.courseText}>{c}</Text>
-                    <Ionicons name="close" size={12} color={theme.textDim} />
+                    <Ionicons name="close" size={12} color={theme.inkDim} />
                   </Pressable>
                 ))}
               </View>
@@ -292,16 +253,9 @@ export default function Voluntari() {
               {err ? <Text style={styles.errText}>{err}</Text> : null}
             </ScrollView>
             <View style={styles.modalFoot}>
-              <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}>
-                <Text style={styles.cancelText}>Anulează</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.saveBtn, (editingId && !isDirty) && { opacity: 0.4 }]}
-                disabled={saving || (editingId !== null && !isDirty)}
-                onPress={save}
-                testID="save-volunteer-btn"
-              >
-                {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Salvează</Text>}
+              <Pressable style={styles.cancelBtn} onPress={() => setModalOpen(false)}><Text style={styles.cancelText}>Anulează</Text></Pressable>
+              <Pressable style={[styles.saveBtn, (editingId && !isDirty) && { opacity: 0.4 }]} disabled={saving || (editingId !== null && !isDirty)} onPress={save} testID="save-volunteer-btn">
+                {saving ? <ActivityIndicator color={theme.onDark} /> : <Text style={styles.saveText}>Salvează</Text>}
               </Pressable>
             </View>
           </View>
@@ -312,12 +266,7 @@ export default function Voluntari() {
 }
 
 function Field({ label, children }: { label: string; children: any }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: theme.textDim, fontSize: 12 }}>{label}</Text>
-      {children}
-    </View>
-  );
+  return (<View style={{ gap: 6 }}><Text style={styles.fieldLbl}>{label}</Text>{children}</View>);
 }
 
 function PickerBtn({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
@@ -325,7 +274,7 @@ function PickerBtn({ value, options, onChange }: { value: string; options: strin
   return (
     <View>
       <Pressable style={styles.input} onPress={() => setOpen(true)}>
-        <Text style={{ color: theme.text, fontSize: 13 }} numberOfLines={1}>{value}</Text>
+        <Text style={{ color: theme.ink, fontSize: 13, fontWeight: "600" }} numberOfLines={1}>{value}</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.pickerBg} onPress={() => setOpen(false)}>
@@ -333,7 +282,8 @@ function PickerBtn({ value, options, onChange }: { value: string; options: strin
             <ScrollView>
               {options.map((o) => (
                 <Pressable key={o} onPress={() => { onChange(o); setOpen(false); }} style={styles.pickerItem}>
-                  <Text style={{ color: value === o ? theme.brand : theme.text, fontSize: 14 }}>{o}</Text>
+                  <Text style={{ color: value === o ? theme.brand : theme.ink, fontSize: 13, fontWeight: value === o ? "800" : "600" }}>{o}</Text>
+                  {value === o && <Ionicons name="checkmark" size={16} color={theme.brand} />}
                 </Pressable>
               ))}
             </ScrollView>
@@ -346,54 +296,67 @@ function PickerBtn({ value, options, onChange }: { value: string; options: strin
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  container: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  h1: { color: theme.text, fontSize: 22, fontWeight: "700" },
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.brand, paddingHorizontal: spacing.md, height: 40, borderRadius: radius.pill },
-  addBtnText: { color: "#fff", fontWeight: "600", fontSize: 13 },
-  searchWrap: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, borderWidth: 1, borderColor: theme.border },
-  searchInput: { flex: 1, color: theme.text, fontSize: 13 },
-  filters: { gap: spacing.sm, paddingVertical: 4 },
-  chip: { paddingHorizontal: 14, height: 32, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border, flexShrink: 0 },
-  chipActive: { backgroundColor: theme.brand, borderColor: theme.brand },
-  chipText: { color: theme.textDim, fontSize: 12, fontWeight: "600" },
-  chipTextActive: { color: "#fff" },
-  bulkDel: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: theme.danger, borderRadius: radius.pill, height: 40 },
-  bulkDelText: { color: "#fff", fontWeight: "600", fontSize: 13 },
-  card: { flexDirection: "row", gap: spacing.md, backgroundColor: theme.surface, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, alignItems: "center" },
-  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: theme.borderStrong, alignItems: "center", justifyContent: "center" },
-  checkboxOn: { backgroundColor: theme.brand, borderColor: theme.brand },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  name: { color: theme.text, fontWeight: "700", fontSize: 14 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: theme.brand + "22" },
-  badgeText: { color: theme.brand, fontSize: 10, fontWeight: "700" },
-  sub: { color: theme.textDim, fontSize: 11, marginTop: 2 },
-  pinRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  pinLabel: { color: theme.textDim, fontSize: 11 },
-  pinVal: { color: theme.text, fontSize: 12, fontWeight: "700", letterSpacing: 2 },
-  oreTag: { marginLeft: "auto", color: theme.brand, fontWeight: "700", fontSize: 12 },
+  container: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  h1: { color: theme.ink, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 },
+  h1Sub: { color: theme.inkDim, fontSize: 11, fontWeight: "600", marginTop: 2 },
+  addBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.ink, paddingHorizontal: 14, height: 40, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.borderInk },
+  addBtnText: { color: theme.onDark, fontWeight: "800", fontSize: 12 },
+
+  searchWrap: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, borderWidth: 2, borderColor: theme.borderInk },
+  searchInput: { flex: 1, color: theme.ink, fontSize: 13 },
+
+  filters: { gap: spacing.sm, paddingVertical: 2 },
+  chip: { paddingHorizontal: 14, height: 32, borderRadius: radius.pill, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: theme.borderInk, flexShrink: 0 },
+  chipActive: { backgroundColor: theme.ink },
+  chipText: { color: theme.ink, fontSize: 11, fontWeight: "700" },
+  chipTextActive: { color: theme.onDark },
+
+  bulkDel: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: theme.brand, borderRadius: radius.pill, height: 42, borderWidth: 2, borderColor: theme.borderInk },
+  bulkDelText: { color: theme.onDark, fontWeight: "800", fontSize: 12 },
+
+  card: { flexDirection: "row", gap: 10, backgroundColor: theme.surface, padding: spacing.md, borderRadius: radius.md, borderWidth: 2, borderColor: theme.borderInk, alignItems: "center" },
+  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface },
+  checkboxOn: { backgroundColor: theme.ink },
+  avatar: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: theme.bgAlt, borderWidth: 1.5, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: theme.ink, fontWeight: "900", fontSize: 12 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { color: theme.ink, fontWeight: "800", fontSize: 14 },
+  adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: theme.brand },
+  adminBadgeText: { color: theme.onDark, fontSize: 8, fontWeight: "900", letterSpacing: 0.5 },
+  sub: { color: theme.inkDim, fontSize: 11, marginTop: 1 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4, flexWrap: "wrap" },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  metaText: { color: theme.inkDim, fontSize: 10, fontWeight: "600" },
+  metaTextPin: { color: theme.ink, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  metaDivider: { color: theme.inkLight, fontSize: 10 },
   actions: { gap: 6 },
-  iconBtn: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: theme.surface2, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 32, height: 32, borderRadius: radius.sm, backgroundColor: theme.bgAlt, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: theme.borderInk },
+  iconBtnSm: { width: 30, height: 30, borderRadius: radius.sm, backgroundColor: theme.bgAlt, alignItems: "center", justifyContent: "center" },
   emptyBox: { alignItems: "center", padding: spacing.xxl, gap: 8 },
-  emptyText: { color: theme.textDim },
-  modalBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "flex-end" },
-  modalCard: { backgroundColor: theme.bg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, maxHeight: "92%" },
-  modalHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: theme.border },
-  modalTitle: { color: theme.text, fontSize: 17, fontWeight: "700" },
-  modalFoot: { flexDirection: "row", gap: spacing.md, padding: spacing.lg, borderTopWidth: 1, borderTopColor: theme.border },
-  input: { backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: spacing.md, height: 44, color: theme.text, fontSize: 13, borderWidth: 1, borderColor: theme.border, justifyContent: "center" },
-  sectionTitle: { color: theme.text, fontWeight: "700", fontSize: 13, marginTop: 8 },
-  switchRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
-  switchLabel: { color: theme.text, fontSize: 13 },
-  addSmallBtn: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: theme.brand, alignItems: "center", justifyContent: "center" },
-  courseTag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
-  courseText: { color: theme.text, fontSize: 12 },
-  errText: { color: theme.danger, fontSize: 12 },
-  cancelBtn: { flex: 1, height: 46, borderRadius: radius.pill, borderWidth: 1, borderColor: theme.borderStrong, alignItems: "center", justifyContent: "center" },
-  cancelText: { color: theme.text, fontWeight: "600" },
-  saveBtn: { flex: 1, height: 46, borderRadius: radius.pill, backgroundColor: theme.brand, alignItems: "center", justifyContent: "center" },
-  saveText: { color: "#fff", fontWeight: "700" },
-  pickerBg: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", padding: spacing.xl },
-  pickerCard: { backgroundColor: theme.surface, borderRadius: radius.md, maxHeight: "70%", borderWidth: 1, borderColor: theme.border },
-  pickerItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.border },
+  emptyText: { color: theme.inkDim, fontSize: 12, fontWeight: "600" },
+
+  modalBg: { flex: 1, backgroundColor: "rgba(11,18,32,0.5)", justifyContent: "flex-end" },
+  modalCard: { backgroundColor: theme.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, maxHeight: "92%", borderTopWidth: 2, borderColor: theme.borderInk },
+  modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.inkLight, alignSelf: "center", marginTop: 10 },
+  modalHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.border },
+  modalTitle: { color: theme.ink, fontSize: 18, fontWeight: "900", letterSpacing: -0.4 },
+  modalFoot: { flexDirection: "row", gap: spacing.sm, padding: spacing.lg, borderTopWidth: 1, borderTopColor: theme.border },
+
+  input: { backgroundColor: theme.surface, borderRadius: radius.sm, paddingHorizontal: spacing.md, height: 44, color: theme.ink, fontSize: 13, borderWidth: 1.5, borderColor: theme.borderInk, justifyContent: "center", fontWeight: "600" },
+  fieldLbl: { color: theme.inkDim, fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5 },
+  sectionTitle: { color: theme.ink, fontWeight: "800", fontSize: 13, marginTop: 8, textTransform: "uppercase", letterSpacing: 0.5 },
+  switchRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border },
+  switchLabel: { color: theme.ink, fontSize: 13, fontWeight: "600" },
+  addSmallBtn: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: theme.ink, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: theme.borderInk },
+  courseTag: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: theme.surface, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1.5, borderColor: theme.borderInk },
+  courseText: { color: theme.ink, fontSize: 11, fontWeight: "700" },
+  errText: { color: theme.brand, fontSize: 12, fontWeight: "700" },
+  cancelBtn: { flex: 1, height: 46, borderRadius: radius.pill, borderWidth: 2, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center", backgroundColor: theme.surface },
+  cancelText: { color: theme.ink, fontWeight: "800" },
+  saveBtn: { flex: 1, height: 46, borderRadius: radius.pill, backgroundColor: theme.ink, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: theme.borderInk },
+  saveText: { color: theme.onDark, fontWeight: "800" },
+  pickerBg: { flex: 1, backgroundColor: "rgba(11,18,32,0.6)", justifyContent: "center", padding: spacing.xl },
+  pickerCard: { backgroundColor: theme.surface, borderRadius: radius.md, maxHeight: "70%", borderWidth: 2, borderColor: theme.borderInk },
+  pickerItem: { padding: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
 });

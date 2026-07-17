@@ -25,14 +25,11 @@ export default function LoginPin() {
   }, []);
 
   useEffect(() => {
-    if (pin.length === 4 && !loading) {
-      submit(pin);
-    }
+    if (pin.length === 4 && !loading) submit(pin);
   }, [pin]);
 
   const submit = async (code: string) => {
-    setLoading(true);
-    setError("");
+    setLoading(true); setError("");
     try {
       const user = await api.login(code);
       await saveSession(user);
@@ -49,46 +46,40 @@ export default function LoginPin() {
         Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
       ]).start();
       setTimeout(() => setPin(""), 400);
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   const press = (k: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (k === "del") {
-      setPin((p) => p.slice(0, -1));
-      setError("");
-      return;
-    }
-    if (pin.length < 4) {
-      setPin((p) => p + k);
-      setError("");
-    }
+    if (k === "del") { setPin((p) => p.slice(0, -1)); setError(""); return; }
+    if (pin.length < 4) { setPin((p) => p + k); setError(""); }
   };
 
   const keys = ["1","2","3","4","5","6","7","8","9","","0","del"];
 
   return (
     <SafeAreaView style={styles.safe} testID="pin-login-screen">
-      <LinearGradient
-        colors={[theme.bg, "#0e1428", theme.bg]}
-        style={StyleSheet.absoluteFill}
-      />
       <View style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.logoWrap}>
+        {/* Hero aurora card with logo */}
+        <View style={styles.heroWrap}>
+          <View style={styles.heroCard}>
             <LinearGradient
-              colors={[theme.brand + "40", theme.danger + "30"]}
-              style={styles.logoBg}
-            >
-              <Ionicons name="shield-checkmark" size={44} color={theme.brand} />
-            </LinearGradient>
+              colors={[theme.auroraA, theme.auroraB, theme.auroraC]}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={styles.heroInner}>
+              <View style={styles.shield}>
+                <Ionicons name="shield" size={30} color={theme.ink} />
+              </View>
+              <Text style={styles.heroKicker}>ISU CPT. PUICA NICOLAE</Text>
+              <Text style={styles.heroTitle}>Evidența{"\n"}Voluntari</Text>
+              <Text style={styles.heroTag}>ARGEȘ · 2026</Text>
+            </View>
           </View>
-          <Text style={styles.title}>Evidența Voluntari</Text>
-          <Text style={styles.subtitle}>ISU Cpt. Puica Nicolae Argeș</Text>
         </View>
 
+        {/* PIN dots */}
         <Animated.View style={[styles.dots, { transform: [{ translateX: shake }] }]}>
           {[0, 1, 2, 3].map((i) => {
             const filled = pin.length > i;
@@ -96,45 +87,33 @@ export default function LoginPin() {
               <View
                 key={i}
                 testID={`pin-dot-${i}`}
-                style={[
-                  styles.dot,
-                  filled && styles.dotFilled,
-                  error && styles.dotError,
-                ]}
+                style={[styles.dot, filled && styles.dotFilled, error && styles.dotError]}
               />
             );
           })}
         </Animated.View>
-
         {error ? <Text style={styles.errText} testID="pin-error">{error}</Text> : <Text style={styles.hint}>Introduceți codul PIN</Text>}
 
+        {/* Keypad */}
         <View style={styles.keypad} testID="pin-keypad">
           {keys.map((k, idx) => {
-            if (k === "") return <View key={idx} style={styles.key} />;
+            if (k === "") return <View key={idx} style={styles.keySpace} />;
             if (k === "del") {
               return (
-                <Pressable
-                  key={idx}
-                  onPress={() => press("del")}
-                  style={({ pressed }) => [styles.key, styles.keyGhost, pressed && { opacity: 0.6 }]}
-                  testID="pin-key-delete"
-                >
-                  <Ionicons name="backspace-outline" size={26} color={theme.textDim} />
+                <Pressable key={idx} onPress={() => press("del")} style={({ pressed }) => [styles.key, styles.keyDel, pressed && { backgroundColor: theme.bgAlt }]} testID="pin-key-delete">
+                  <Ionicons name="backspace-outline" size={22} color={theme.ink} />
                 </Pressable>
               );
             }
             return (
-              <Pressable
-                key={idx}
-                onPress={() => press(k)}
-                style={({ pressed }) => [styles.key, pressed && styles.keyPressed]}
-                testID={`pin-key-${k}`}
-              >
+              <Pressable key={idx} onPress={() => press(k)} style={({ pressed }) => [styles.key, pressed && styles.keyPressed]} testID={`pin-key-${k}`}>
                 <Text style={styles.keyText}>{k}</Text>
               </Pressable>
             );
           })}
         </View>
+
+        <Text style={styles.footer}>Autentificare securizată prin PIN unic</Text>
       </View>
     </SafeAreaView>
   );
@@ -142,35 +121,48 @@ export default function LoginPin() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
-  container: { flex: 1, padding: spacing.xl, alignItems: "center", justifyContent: "space-between" },
-  header: { alignItems: "center", marginTop: spacing.xl },
-  logoWrap: { marginBottom: spacing.lg },
-  logoBg: {
-    width: 88, height: 88, borderRadius: radius.lg,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: theme.borderStrong,
+  container: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, alignItems: "center" },
+
+  heroWrap: { width: "100%", marginBottom: spacing.md },
+  heroCard: {
+    borderRadius: radius.lg,
+    borderWidth: 2, borderColor: theme.borderInk,
+    overflow: "hidden",
+    shadowColor: "#0B1220", shadowOffset: { width: 4, height: 5 },
+    shadowOpacity: 0.15, shadowRadius: 0, elevation: 6,
   },
-  title: { color: theme.text, fontSize: 24, fontWeight: "700", letterSpacing: 0.3 },
-  subtitle: { color: theme.textDim, fontSize: 12, marginTop: 4 },
-  dots: { flexDirection: "row", gap: 18, marginVertical: spacing.md },
-  dot: {
-    width: 16, height: 16, borderRadius: radius.pill,
-    backgroundColor: theme.surface, borderWidth: 1.5, borderColor: theme.borderStrong,
+  heroInner: { padding: spacing.lg, gap: 4 },
+  shield: {
+    width: 46, height: 46, borderRadius: radius.sm,
+    backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 2, borderColor: theme.borderInk,
+    alignItems: "center", justifyContent: "center", marginBottom: 4,
   },
-  dotFilled: { backgroundColor: theme.brand, borderColor: theme.brand },
+  heroKicker: { color: "rgba(11,18,32,0.8)", fontSize: 10, fontWeight: "800", letterSpacing: 1.5 },
+  heroTitle: { color: theme.ink, fontSize: 34, fontWeight: "900", lineHeight: 36, letterSpacing: -1.2 },
+  heroTag: { color: "rgba(11,18,32,0.7)", fontSize: 11, fontWeight: "700", letterSpacing: 2, marginTop: 4 },
+
+  dots: { flexDirection: "row", gap: 14, marginTop: spacing.md, marginBottom: spacing.sm },
+  dot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: "transparent", borderWidth: 2, borderColor: theme.borderInk },
+  dotFilled: { backgroundColor: theme.ink, borderColor: theme.ink },
   dotError: { backgroundColor: theme.danger, borderColor: theme.danger },
-  errText: { color: theme.danger, fontSize: 13, marginBottom: spacing.md, height: 18 },
-  hint: { color: theme.textDim, fontSize: 12, marginBottom: spacing.md, height: 18 },
+  errText: { color: theme.danger, fontSize: 12, height: 16, fontWeight: "700" },
+  hint: { color: theme.inkDim, fontSize: 12, height: 16 },
+
   keypad: {
     flexDirection: "row", flexWrap: "wrap", justifyContent: "center",
-    gap: spacing.md, width: 280, marginBottom: spacing.xl,
+    gap: 10, width: 260, marginTop: spacing.md,
   },
   key: {
-    width: 78, height: 78, borderRadius: radius.pill,
+    width: 76, height: 66, borderRadius: radius.md,
     backgroundColor: theme.surface, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: theme.border,
+    borderWidth: 2, borderColor: theme.borderInk,
+    shadowColor: "#0B1220", shadowOffset: { width: 2, height: 3 },
+    shadowOpacity: 0.1, shadowRadius: 0, elevation: 2,
   },
-  keyGhost: { backgroundColor: "transparent", borderColor: "transparent" },
-  keyPressed: { backgroundColor: theme.brand + "22", borderColor: theme.brand },
-  keyText: { color: theme.text, fontSize: 28, fontWeight: "600" },
+  keyDel: { backgroundColor: theme.bgAlt },
+  keySpace: { width: 76, height: 66 },
+  keyPressed: { backgroundColor: theme.ink, transform: [{ translateX: 2 }, { translateY: 3 }] },
+  keyText: { color: theme.ink, fontSize: 26, fontWeight: "800" },
+
+  footer: { color: theme.inkLight, fontSize: 10, marginTop: spacing.md, letterSpacing: 0.5 },
 });

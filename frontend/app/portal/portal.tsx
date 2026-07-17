@@ -32,61 +32,114 @@ export default function Portal() {
   useEffect(() => { load(); }, []);
 
   const enroll = async (aid: string) => {
-    try {
-      await api.enroll(user.id, aid);
-      await load();
-    } catch (e: any) { console.warn(e.message); }
+    try { await api.enroll(user.id, aid); await load(); }
+    catch (e: any) { console.warn(e.message); }
   };
 
-  if (loading || !user) return <ActivityIndicator color={theme.brand} style={{ flex: 1 }} />;
+  if (loading || !user) return <View style={{ flex: 1, backgroundColor: theme.bg, justifyContent: "center" }}><ActivityIndicator color={theme.brand} /></View>;
 
   const enrolledIds = new Set(enrolls.map((e) => e.activity_id));
   const upcoming = activities.filter((a) => a.status === "Planificată" && !enrolledIds.has(a.id));
   const mine = enrolls.map((e) => e.activity).filter(Boolean);
+  const initials = `${(user.prenume?.[0] || "").toUpperCase()}${(user.nume?.[0] || "").toUpperCase()}`;
+  const totalActivities = mine.length;
+  const upcomingMine = mine.filter((a: any) => a.status === "Planificată" || a.status === "În desfășurare").length;
 
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={styles.container} testID="portal-screen">
-      <LinearGradient colors={[theme.brand + "1F", theme.danger + "1A"]} style={styles.hero}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{user.prenume?.[0]}{user.nume?.[0]}</Text>
+    <ScrollView style={styles.wrap} contentContainerStyle={styles.container} testID="portal-screen" showsVerticalScrollIndicator={false}>
+      {/* HERO CARD */}
+      <View style={styles.hero}>
+        <LinearGradient colors={[theme.auroraA, theme.auroraB, theme.auroraC]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={styles.heroInner}>
+          <View style={styles.heroTop}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroName}>{user.prenume} {user.nume}</Text>
+              <Text style={styles.heroSub} numberOfLines={1}>{user.subunitate}</Text>
+              <View style={styles.statusPill}>
+                <View style={styles.statusDot} />
+                <Text style={styles.statusText}>{user.status.toUpperCase()}</Text>
+              </View>
+            </View>
+          </View>
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <Text style={styles.statVal}>{user.ore_cumulate}<Text style={styles.statUnit}>h</Text></Text>
+              <Text style={styles.statLbl}>ore cumulate</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statVal}>{totalActivities}</Text>
+              <Text style={styles.statLbl}>activități</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statVal}>{upcomingMine}</Text>
+              <Text style={styles.statLbl}>viitoare</Text>
+            </View>
+          </View>
         </View>
-        <Text style={styles.name}>{user.prenume} {user.nume}</Text>
-        <Text style={styles.sub}>{user.subunitate}</Text>
-        <View style={styles.statsRow}>
-          <View style={styles.stat}><Text style={styles.statVal}>{user.ore_cumulate}h</Text><Text style={styles.statLabel}>Ore</Text></View>
-          <View style={styles.stat}><Text style={styles.statVal}>{mine.length}</Text><Text style={styles.statLabel}>Activități</Text></View>
-          <View style={styles.stat}><Text style={styles.statVal}>{user.status}</Text><Text style={styles.statLabel}>Status</Text></View>
-        </View>
-      </LinearGradient>
+      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.h2}>Înscriere Rapidă</Text>
+      {/* QUALIFICATIONS */}
+      <View style={styles.block}>
+        <Text style={styles.blockTitle}>Calificări</Text>
+        <View style={styles.qualRow}>
+          <QualBadge active={user.modul_1} label="Modul I" />
+          <QualBadge active={user.modul_2} label="Modul II" />
+          <QualBadge active={user.modul_14_saptamani} label="14 săpt." />
+          <QualBadge active={user.curs_stingere} label="Stingere" />
+        </View>
+      </View>
+
+      {/* QUICK ENROLL */}
+      <View style={styles.block}>
+        <View style={styles.blockHead}>
+          <Text style={styles.blockTitle}>Înscriere rapidă</Text>
+          <Text style={styles.blockSub}>{upcoming.length} disponibile</Text>
+        </View>
         {upcoming.length === 0 ? (
-          <Text style={styles.empty}>Nu există activități noi disponibile</Text>
-        ) : upcoming.map((a) => (
+          <Text style={styles.emptyIn}>Nicio activitate nouă</Text>
+        ) : upcoming.slice(0, 3).map((a) => (
           <View key={a.id} style={styles.actRow}>
+            <View style={styles.dateBadge}>
+              <Text style={styles.dateDay}>{a.data.slice(8, 10)}</Text>
+              <Text style={styles.dateMonth}>{a.data.slice(5, 7)}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actTitle}>{a.titlu}</Text>
-              <Text style={styles.actMeta}>{a.data} · {a.locatie}</Text>
+              <Text style={styles.actMeta} numberOfLines={1}>{a.locatie} · {a.ora_inceput}-{a.ora_sfarsit}</Text>
             </View>
             <Pressable onPress={() => enroll(a.id)} style={styles.enrollBtn} testID={`enroll-${a.id}`}>
-              <Text style={styles.enrollText}>Înscrie-mă</Text>
+              <Ionicons name="add" size={14} color={theme.onDark} />
             </Pressable>
           </View>
         ))}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.h2}>Activitățile Mele</Text>
+      {/* MY ACTIVITIES */}
+      <View style={styles.block}>
+        <View style={styles.blockHead}>
+          <Text style={styles.blockTitle}>Activitățile mele</Text>
+          <Text style={styles.blockSub}>{mine.length} total</Text>
+        </View>
         {mine.length === 0 ? (
-          <Text style={styles.empty}>Nu ești înscris la nicio activitate</Text>
-        ) : mine.map((a: any) => (
+          <Text style={styles.emptyIn}>Nu ești înscris încă</Text>
+        ) : mine.slice(0, 5).map((a: any) => (
           <View key={a.id} style={styles.actRow}>
+            <View style={styles.dateBadge}>
+              <Text style={styles.dateDay}>{a.data.slice(8, 10)}</Text>
+              <Text style={styles.dateMonth}>{a.data.slice(5, 7)}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.actTitle}>{a.titlu}</Text>
-              <Text style={styles.actMeta}>{a.data} · {a.locatie}</Text>
+              <Text style={styles.actMeta} numberOfLines={1}>{a.locatie}</Text>
             </View>
-            <View style={styles.badge}><Text style={styles.badgeText}>{a.status}</Text></View>
+            <View style={styles.statusTag}>
+              <Text style={styles.statusTagText}>{a.status}</Text>
+            </View>
           </View>
         ))}
       </View>
@@ -94,26 +147,54 @@ export default function Portal() {
   );
 }
 
+function QualBadge({ active, label }: { active: boolean; label: string }) {
+  return (
+    <View style={[styles.qualBadge, active && styles.qualBadgeActive]}>
+      <Ionicons name={active ? "checkmark-circle" : "close-circle-outline"} size={13} color={active ? theme.success : theme.inkLight} />
+      <Text style={[styles.qualLbl, active && { color: theme.ink, fontWeight: "800" }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  container: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
-  hero: { padding: spacing.xl, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, alignItems: "center", gap: 6 },
-  avatar: { width: 66, height: 66, borderRadius: radius.pill, backgroundColor: theme.brand + "33", alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  avatarText: { color: theme.brand, fontSize: 22, fontWeight: "700" },
-  name: { color: theme.text, fontSize: 18, fontWeight: "700" },
-  sub: { color: theme.textDim, fontSize: 12 },
-  statsRow: { flexDirection: "row", gap: spacing.xl, marginTop: spacing.md },
-  stat: { alignItems: "center" },
-  statVal: { color: theme.text, fontSize: 18, fontWeight: "700" },
-  statLabel: { color: theme.textDim, fontSize: 10, marginTop: 2 },
-  card: { backgroundColor: theme.surface, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: theme.border, gap: spacing.sm },
-  h2: { color: theme.text, fontSize: 15, fontWeight: "700", marginBottom: 4 },
-  empty: { color: theme.textDim, fontSize: 12, textAlign: "center", paddingVertical: spacing.md },
-  actRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: theme.border },
-  actTitle: { color: theme.text, fontSize: 13, fontWeight: "600" },
-  actMeta: { color: theme.textDim, fontSize: 11, marginTop: 2 },
-  enrollBtn: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: theme.brand, alignItems: "center", justifyContent: "center" },
-  enrollText: { color: "#fff", fontWeight: "700", fontSize: 12 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: theme.surface2 },
-  badgeText: { color: theme.textDim, fontSize: 10, fontWeight: "700" },
+  container: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+
+  hero: { borderRadius: radius.lg, borderWidth: 2, borderColor: theme.borderInk, overflow: "hidden", shadowColor: "#0B1220", shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.15, shadowRadius: 0, elevation: 4 },
+  heroInner: { padding: spacing.md, gap: spacing.md },
+  heroTop: { flexDirection: "row", gap: 10, alignItems: "center" },
+  avatar: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.9)", borderWidth: 2, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: theme.ink, fontWeight: "900", fontSize: 20 },
+  heroName: { color: theme.ink, fontSize: 18, fontWeight: "900", letterSpacing: -0.4 },
+  heroSub: { color: theme.ink, fontSize: 11, opacity: 0.8, marginTop: 2, fontWeight: "600" },
+  statusPill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,255,255,0.5)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, alignSelf: "flex-start", marginTop: 6 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.success },
+  statusText: { color: theme.ink, fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
+  statsRow: { flexDirection: "row", backgroundColor: "rgba(255,255,255,0.3)", borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: "rgba(255,255,255,0.5)" },
+  statBox: { flex: 1, alignItems: "center" },
+  statVal: { color: theme.ink, fontSize: 22, fontWeight: "900", letterSpacing: -0.8 },
+  statUnit: { fontSize: 12, fontWeight: "700" },
+  statLbl: { color: theme.ink, fontSize: 9, fontWeight: "700", opacity: 0.7, letterSpacing: 0.5, textTransform: "uppercase", marginTop: 2 },
+  statDivider: { width: 1.5, backgroundColor: theme.ink, opacity: 0.3 },
+
+  block: { backgroundColor: theme.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: 2, borderColor: theme.borderInk, gap: spacing.sm },
+  blockHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  blockTitle: { color: theme.ink, fontSize: 14, fontWeight: "800" },
+  blockSub: { color: theme.inkDim, fontSize: 10, fontWeight: "600" },
+
+  qualRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  qualBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: theme.bg, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: theme.border },
+  qualBadgeActive: { backgroundColor: "#D1FAE5", borderColor: theme.success },
+  qualLbl: { color: theme.inkDim, fontSize: 11, fontWeight: "600" },
+
+  actRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
+  dateBadge: { width: 42, height: 42, borderRadius: radius.sm, backgroundColor: theme.bg, borderWidth: 1.5, borderColor: theme.borderInk, alignItems: "center", justifyContent: "center" },
+  dateDay: { color: theme.ink, fontSize: 14, fontWeight: "900", lineHeight: 16 },
+  dateMonth: { color: theme.inkDim, fontSize: 9, fontWeight: "700" },
+  actTitle: { color: theme.ink, fontSize: 13, fontWeight: "800" },
+  actMeta: { color: theme.inkDim, fontSize: 10, marginTop: 2, fontWeight: "600" },
+  enrollBtn: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: theme.ink, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: theme.borderInk },
+  statusTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: theme.bgAlt, borderWidth: 1, borderColor: theme.border },
+  statusTagText: { color: theme.inkDim, fontSize: 9, fontWeight: "800" },
+  emptyIn: { color: theme.inkDim, fontSize: 12, textAlign: "center", paddingVertical: spacing.md, fontWeight: "600" },
 });
