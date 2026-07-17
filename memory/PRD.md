@@ -23,10 +23,13 @@ Aplicație mobilă (React Native / Expo) pentru Inspectoratul pentru Situații d
 
 ## Feature Highlights
 - PIN login numeric keypad + 4 animated dots + shake on error
-- Admin: Dashboard (6 stat cards + bar chart), Voluntari CRUD (search, filter, bulk delete, PIN eye toggle, auto PIN gen), Activități (calendar + list + multi-select volunteers), Aprobare Ture, Arhivă
-- Volunteer: Portalul Meu (hero card + quick enroll), Înscrieri Ture (conditional tip based on qualifications), Prezență (history)
+- Admin: Dashboard (6 stat cards + bar chart), Voluntari CRUD (search, filter, bulk delete, PIN eye toggle, auto PIN gen), Activități (calendar + list + multi-select volunteers + **QR check-in**), Aprobare Ture, Arhivă
+- Volunteer: Portalul Meu (hero card + quick enroll), Înscrieri Ture (conditional tip based on qualifications), **Scan QR** (camera + manual code fallback), Prezență (history)
 - Auto-hours: Activitate → Finalizată → ore adăugate voluntarilor înscriși
 - Auto-hours: Shift → Confirmată → ore adăugate voluntarului
+- **QR Check-in**: Fiecare activitate are cod unic 6 cifre. Admin afișează QR + cod backup, voluntarul scanează sau introduce manual. Admin poate marca și manual din listă. `checked_in`, `checkin_at`, `checkin_method` stocate pe enrollment.
+- **Notificări in-app**: Bell icon în TopHeader cu badge unread. Notificări auto la: activitate nouă (toți activi), tură confirmată/respinsă (voluntar), anunț nou (toți).
+- **Anunțuri (admin-only)**: Admin postează cu titlu + body + priority normal/important. Publicare declanșează notificări către toți voluntarii activi. Badge IMPORTANT roșu.
 - Conditional shift options:
   - Autospecială de Stingere doar dacă curs_stingere = true
   - Membru 3 doar dacă modul_1 sau modul_14_saptamani = true

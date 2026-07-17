@@ -108,6 +108,7 @@ class Activity(BaseModel):
     ora_sfarsit: str  # HH:MM
     nr_maxim_participanti: int = 0
     status: str = "Planificată"
+    checkin_code: str = Field(default_factory=lambda: f"{random.randint(0, 999999):06d}")
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -138,6 +139,36 @@ class Enrollment(BaseModel):
     volunteer_id: str
     activity_id: str
     data_inscrierii: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    checked_in: bool = False
+    checkin_at: Optional[str] = None
+    checkin_method: Optional[str] = None  # "qr" | "manual"
+
+
+class Announcement(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    body: str
+    priority: str = "normal"  # "normal" | "important"
+    created_by: str
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class AnnouncementCreate(BaseModel):
+    title: str
+    body: str
+    priority: str = "normal"
+    created_by: str  # admin volunteer id
+
+
+class Notification(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    volunteer_id: str
+    type: str  # "activity_new" | "shift_confirmed" | "shift_rejected" | "announcement"
+    title: str
+    body: str = ""
+    ref_id: Optional[str] = None
+    read: bool = False
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class Shift(BaseModel):
@@ -302,6 +333,13 @@ async def create_activity(a: ActivityCreate):
     for vid in vol_ids:
         e = Enrollment(volunteer_id=vid, activity_id=obj["id"]).model_dump()
         await db.enrollments.insert_one(e)
+    # Notify all active volunteers about new activity
+    await _create_notifications_for_all(
+        "activity_new",
+        f"Activitate nouă: {obj['titlu']}",
+        f"{obj['data']} · {obj['locatie']} · {obj['ora_inceput']}-{obj['ora_sfarsit']}",
+        obj["id"],
+    )
     result = clean(obj)
     result["volunteer_ids"] = vol_ids
     return result
@@ -436,12 +474,32 @@ async def approve_shift(sid: str):
         {"id": shift["volunteer_id"]},
         {"$inc": {"ore_cumulate": shift["ore_calculate"]}}
     )
+    # Notify volunteer
+    n = Notification(
+        volunteer_id=shift["volunteer_id"],
+        type="shift_confirmed",
+        title="Tură confirmată",
+        body=f"{shift['tip_tura']} · {shift['data_tura']} · +{shift['ore_calculate']}h",
+        ref_id=sid,
+    ).model_dump()
+    await db.notifications.insert_one(n)
     return await db.shifts.find_one({"id": sid}, {"_id": 0})
 
 
 @api_router.post("/shifts/{sid}/reject")
 async def reject_shift(sid: str):
+    shift = await db.shifts.find_one({"id": sid}, {"_id": 0})
+    if not shift:
+        raise HTTPException(404, "Tură inexistentă")
     await db.shifts.update_one({"id": sid}, {"$set": {"status": "Respinsă"}})
+    n = Notification(
+        volunteer_id=shift["volunteer_id"],
+        type="shift_rejected",
+        title="Tură respinsă",
+        body=f"{shift['tip_tura']} · {shift['data_tura']}",
+        ref_id=sid,
+    ).model_dump()
+    await db.notifications.insert_one(n)
     return await db.shifts.find_one({"id": sid}, {"_id": 0})
 
 
@@ -495,6 +553,150 @@ async def stats_dashboard():
 @api_router.get("/meta/subunitati")
 async def get_subunitati():
     return SUBUNITATI
+
+
+# ---------------- Announcements ----------------
+
+async def _create_notifications_for_all(type_: str, title: str, body: str, ref_id: str):
+    """Fan-out notifications to all active volunteers."""
+    vols = await db.volunteers.find({"status": "activ"}, {"_id": 0}).to_list(5000)
+    for v in vols:
+        n = Notification(
+            volunteer_id=v["id"], type=type_, title=title, body=body, ref_id=ref_id
+        ).model_dump()
+        await db.notifications.insert_one(n)
+
+
+@api_router.get("/announcements")
+async def list_announcements():
+    docs = await db.announcements.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api_router.post("/announcements")
+async def create_announcement(a: AnnouncementCreate):
+    creator = await db.volunteers.find_one({"id": a.created_by}, {"_id": 0})
+    if not creator or creator.get("rol") != "admin":
+        raise HTTPException(403, "Doar administratorii pot posta anunțuri")
+    obj = Announcement(**a.model_dump()).model_dump()
+    await db.announcements.insert_one(obj)
+    await _create_notifications_for_all(
+        "announcement", a.title, a.body[:120], obj["id"]
+    )
+    return clean(obj)
+
+
+@api_router.delete("/announcements/{aid}")
+async def delete_announcement(aid: str, by_id: str):
+    creator = await db.volunteers.find_one({"id": by_id}, {"_id": 0})
+    if not creator or creator.get("rol") != "admin":
+        raise HTTPException(403, "Doar administratorii pot șterge")
+    await db.announcements.delete_one({"id": aid})
+    await db.notifications.delete_many({"ref_id": aid, "type": "announcement"})
+    return {"ok": True}
+
+
+# ---------------- Notifications ----------------
+
+@api_router.get("/notifications/by-volunteer/{vid}")
+async def notifications_by_volunteer(vid: str, unread_only: bool = False):
+    query: dict = {"volunteer_id": vid}
+    if unread_only:
+        query["read"] = False
+    docs = await db.notifications.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+@api_router.get("/notifications/unread-count/{vid}")
+async def unread_count(vid: str):
+    n = await db.notifications.count_documents({"volunteer_id": vid, "read": False})
+    return {"count": n}
+
+
+@api_router.post("/notifications/{nid}/mark-read")
+async def mark_read(nid: str):
+    await db.notifications.update_one({"id": nid}, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+@api_router.post("/notifications/mark-all-read/{vid}")
+async def mark_all_read(vid: str):
+    await db.notifications.update_many({"volunteer_id": vid, "read": False}, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+# ---------------- QR Check-in ----------------
+
+class CheckinRequest(BaseModel):
+    volunteer_id: str
+    code: str  # 6-digit code from QR
+
+
+class ManualCheckinRequest(BaseModel):
+    volunteer_id: str
+
+
+@api_router.post("/activities/{aid}/checkin")
+async def qr_checkin(aid: str, req: CheckinRequest):
+    activity = await db.activities.find_one({"id": aid}, {"_id": 0})
+    if not activity:
+        raise HTTPException(404, "Activitate inexistentă")
+    if activity.get("checkin_code") != req.code:
+        raise HTTPException(400, "Cod QR invalid")
+    enroll = await db.enrollments.find_one(
+        {"activity_id": aid, "volunteer_id": req.volunteer_id}, {"_id": 0}
+    )
+    if not enroll:
+        # Auto-enroll on check-in
+        e = Enrollment(volunteer_id=req.volunteer_id, activity_id=aid).model_dump()
+        e["checked_in"] = True
+        e["checkin_at"] = datetime.now(timezone.utc).isoformat()
+        e["checkin_method"] = "qr"
+        await db.enrollments.insert_one(e)
+        return {"ok": True, "auto_enrolled": True}
+    if enroll.get("checked_in"):
+        return {"ok": True, "already": True}
+    await db.enrollments.update_one(
+        {"id": enroll["id"]},
+        {"$set": {
+            "checked_in": True,
+            "checkin_at": datetime.now(timezone.utc).isoformat(),
+            "checkin_method": "qr",
+        }}
+    )
+    return {"ok": True}
+
+
+@api_router.post("/activities/{aid}/manual-checkin")
+async def manual_checkin(aid: str, req: ManualCheckinRequest):
+    enroll = await db.enrollments.find_one(
+        {"activity_id": aid, "volunteer_id": req.volunteer_id}, {"_id": 0}
+    )
+    if not enroll:
+        raise HTTPException(404, "Voluntarul nu este înscris")
+    await db.enrollments.update_one(
+        {"id": enroll["id"]},
+        {"$set": {
+            "checked_in": not enroll.get("checked_in", False),
+            "checkin_at": datetime.now(timezone.utc).isoformat(),
+            "checkin_method": "manual",
+        }}
+    )
+    return {"ok": True}
+
+
+@api_router.get("/activities/{aid}/checkins")
+async def list_checkins(aid: str):
+    enrolls = await db.enrollments.find({"activity_id": aid}, {"_id": 0}).to_list(1000)
+    result = []
+    for e in enrolls:
+        vol = await db.volunteers.find_one({"id": e["volunteer_id"]}, {"_id": 0})
+        if vol:
+            result.append({
+                "enrollment": e,
+                "volunteer": vol,
+            })
+    return result
 
 
 @api_router.get("/")

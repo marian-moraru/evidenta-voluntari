@@ -37,6 +37,7 @@ export default function Activitati() {
   const [saving, setSaving] = useState(false);
   const [monthOffset, setMonthOffset] = useState(0);
   const [tab, setTab] = useState<"lista" | "calendar">("lista");
+  const [checkinFor, setCheckinFor] = useState<any | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -182,6 +183,9 @@ export default function Activitati() {
                   </View>
                 </View>
                 <View style={styles.cardActs}>
+                  <Pressable onPress={() => setCheckinFor(a)} style={[styles.iconBtn, { backgroundColor: theme.info + "18", borderColor: theme.info }]} testID={`checkin-${a.id}`}>
+                    <Ionicons name="qr-code-outline" size={14} color={theme.info} />
+                  </Pressable>
                   <Pressable onPress={() => openEdit(a)} style={styles.iconBtn} testID={`edit-act-${a.id}`}>
                     <Ionicons name="create-outline" size={14} color={theme.ink} />
                   </Pressable>
@@ -247,6 +251,7 @@ export default function Activitati() {
           </View>
         </View>
       </Modal>
+      <CheckinModal open={!!checkinFor} onClose={() => { setCheckinFor(null); load(); }} activity={checkinFor} />
     </View>
   );
 }

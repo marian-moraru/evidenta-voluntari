@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { theme, radius, spacing } from "../theme";
 import { clearSession } from "../session";
+import { NotificationBell } from "./NotificationBell";
 
 interface Props {
   greeting?: string;
@@ -32,13 +33,16 @@ export default function TopHeader({ greeting = "Evidența Voluntari", subtitle }
             {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
           </View>
         </View>
-        <Pressable
-          onPress={onLogout}
-          testID="logout-btn"
-          style={({ pressed }) => [styles.logoutBtn, pressed && { backgroundColor: theme.brand, borderColor: theme.brand }]}
-        >
-          <Ionicons name="log-out-outline" size={18} color={theme.ink} />
-        </Pressable>
+        <View style={styles.actions}>
+          <NotificationBell />
+          <Pressable
+            onPress={onLogout}
+            testID="logout-btn"
+            style={({ pressed }) => [styles.logoutBtn, pressed && { backgroundColor: theme.brand, borderColor: theme.brand }]}
+          >
+            <Ionicons name="log-out-outline" size={18} color={theme.ink} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -61,6 +65,7 @@ const styles = StyleSheet.create({
   },
   title: { color: theme.ink, fontSize: 15, fontWeight: "800", letterSpacing: -0.2 },
   subtitle: { color: theme.inkDim, fontSize: 11, marginTop: 1 },
+  actions: { flexDirection: "row", gap: 8, alignItems: "center" },
   logoutBtn: {
     width: 40, height: 40, borderRadius: radius.sm,
     backgroundColor: theme.surface, borderWidth: 2, borderColor: theme.borderInk,

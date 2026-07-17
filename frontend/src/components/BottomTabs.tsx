@@ -17,6 +17,7 @@ const ADMIN_NAV: NavItem[] = [
 const VOL_NAV: NavItem[] = [
   { label: "Portal", path: "/portal/portal", icon: "person-circle-outline" },
   { label: "Înscriere", path: "/portal/inscrieri", icon: "add-circle-outline" },
+  { label: "Scan", path: "/portal/scan", icon: "qr-code-outline" },
   { label: "Prezență", path: "/portal/prezenta", icon: "time-outline" },
 ];
 

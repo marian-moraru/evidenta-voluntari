@@ -49,6 +49,24 @@ export const api = {
 
   stats: () => req("/stats/dashboard"),
   subunitati: () => req("/meta/subunitati"),
+
+  // Announcements
+  listAnnouncements: () => req("/announcements"),
+  createAnnouncement: (a: any) => req("/announcements", { method: "POST", body: JSON.stringify(a) }),
+  deleteAnnouncement: (id: string, by_id: string) => req(`/announcements/${id}?by_id=${by_id}`, { method: "DELETE" }),
+
+  // Notifications
+  notifications: (vid: string, unread_only = false) => req(`/notifications/by-volunteer/${vid}${unread_only ? "?unread_only=true" : ""}`),
+  unreadCount: (vid: string) => req(`/notifications/unread-count/${vid}`),
+  markRead: (nid: string) => req(`/notifications/${nid}/mark-read`, { method: "POST" }),
+  markAllRead: (vid: string) => req(`/notifications/mark-all-read/${vid}`, { method: "POST" }),
+
+  // Check-in
+  qrCheckin: (aid: string, volunteer_id: string, code: string) =>
+    req(`/activities/${aid}/checkin`, { method: "POST", body: JSON.stringify({ volunteer_id, code }) }),
+  manualCheckin: (aid: string, volunteer_id: string) =>
+    req(`/activities/${aid}/manual-checkin`, { method: "POST", body: JSON.stringify({ volunteer_id }) }),
+  listCheckins: (aid: string) => req(`/activities/${aid}/checkins`),
 };
 
 export const SUBUNITATI = [
