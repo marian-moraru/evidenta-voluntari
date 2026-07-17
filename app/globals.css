@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: #ffffff;
+  --color-foreground: #0b1220;
+
+  --color-card: #ffffff;
+  --color-card-foreground: #0b1220;
+
+  --color-muted: #f3f4f6;
+  --color-muted-foreground: #4b5563;
+
+  --color-border: #e5e7eb;
+  --color-border-ink: #0b1220;
+  --color-input: #e5e7eb;
+  --color-ring: #dc2626;
+
+  /* ISU red brand */
+  --color-primary: #dc2626;
+  --color-primary-foreground: #ffffff;
+  --color-primary-dark: #7f1d1d;
+
+  /* navy */
+  --color-navy: #0b1220;
+  --color-navy-foreground: #ffffff;
+
+  --color-secondary: #f9fafb;
+  --color-secondary-foreground: #0b1220;
+
+  --color-accent: #f3f4f6;
+  --color-accent-foreground: #0b1220;
+
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #1e40af;
+
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  background-color: var(--color-background);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Brutalist hard shadow used throughout the institutional design */
+.shadow-hard {
+  box-shadow: 3px 4px 0 0 rgba(11, 18, 32, 0.14);
+}
+.shadow-hard-ink {
+  box-shadow: 4px 5px 0 0 #0b1220;
+}
+.border-ink {
+  border-color: #0b1220;
+}
